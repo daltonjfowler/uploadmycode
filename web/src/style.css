@@ -763,6 +763,10 @@ button.link {
 	font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
 	font-size: 0.8rem;
 	color: var(--danger);
+	/* A div with role="button" (see showErrorRows): clickable, and its words
+	   can still be highlighted and copied. */
+	cursor: pointer;
+	user-select: text;
 }
 
 .error-row[data-severity="warning"],

@@ -215,8 +215,13 @@ function showNotice(pillText: string, detail: string): void {
 function showErrorRows(errors: CompileError[]): void {
 	errorList.replaceChildren(
 		...errors.map((error) => {
-			const row = document.createElement("button");
-			row.type = "button";
+			// A div acting as a button, not a <button>: Chrome will not let a drag
+			// select text inside a real button, and students copy these lines to
+			// paste into a search or show the teacher (reported 2026-12-03: "red
+			// text can't be highlighted, you have to select above it").
+			const row = document.createElement("div");
+			row.setAttribute("role", "button");
+			row.tabIndex = 0;
 			row.className = "error-row";
 			row.dataset.severity = error.severity;
 
@@ -242,9 +247,22 @@ function showErrorRows(errors: CompileError[]): void {
 				row.append(hintLine);
 			}
 
-			row.addEventListener("click", () => {
+			const jump = (): void => {
 				editor.goToLine(error.line, error.column);
 				editor.focus();
+			};
+			row.addEventListener("click", () => {
+				// The end of a drag to highlight text is also a click. Jumping
+				// then would move focus into the editor and wipe the highlight.
+				const picked = window.getSelection();
+				if (picked !== null && !picked.isCollapsed && row.contains(picked.anchorNode)) return;
+				jump();
+			});
+			// What a real button gives for free: Enter and Space press it.
+			row.addEventListener("keydown", (event) => {
+				if (event.key !== "Enter" && event.key !== " ") return;
+				event.preventDefault();
+				jump();
 			});
 			return row;
 		}),
