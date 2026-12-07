@@ -340,6 +340,11 @@ export function createEditor(options: EditorOptions): Editor {
 				syntaxHighlighting(syntaxColors),
 				editorTheme,
 				EditorView.lineWrapping,
+				// A name for screen readers: without it the code box is read out as
+				// an unnamed text field. tabindex says out loud what contenteditable
+				// already does (Tab reaches it), so checkers see the scroll box can be
+				// reached from the keyboard.
+				EditorView.contentAttributes.of({ "aria-label": "Sketch code", tabindex: "0" }),
 				errorLineField,
 				findReplace(),
 				autocompleteConf.of(autocompleteExtension(options.autocomplete)),

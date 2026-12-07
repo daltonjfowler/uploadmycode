@@ -80,8 +80,8 @@ import {
 const UNO_FLASH_BYTES = 32256;
 /** Autosave delay. Long enough not to write on every keystroke. */
 const SAVE_DELAY_MS = 400;
-/** How long a passing remark stays up before the panel goes back to idle. */
-const NOTICE_MS = 2500;
+/** How long a passing remark stays up: long enough to read its sentence. */
+const NOTICE_MS = 5000;
 /** The Library dropdown's own first entry: a label, never a choice. */
 const LIBRARY_PLACEHOLDER = "Library…";
 /** What the output panel says when it has nothing to report. */
@@ -187,12 +187,38 @@ function setStatus(state: Status, text: string): void {
 	statusPill.textContent = text;
 }
 
-function showOutput(text: string, tone: "plain" | "success" | "error"): void {
+type Tone = "plain" | "success" | "error";
+
+function showOutput(text: string, tone: Tone): void {
 	outputText.textContent = text;
 	outputText.dataset.tone = tone;
 }
 
 let noticeTimer: number | undefined;
+
+/** What the pill and the panel said before a notice covered them. */
+interface Underneath {
+	state: Status;
+	pill: string;
+	text: string;
+	tone: Tone;
+	code: string;
+}
+
+/** The notice on screen now, and what to put back when it goes. */
+let notice: { pill: string; back: Underneath | null } | null = null;
+
+/** The pill and the panel as they are now. Under a notice, what it covered. */
+function whatIsShowing(): Underneath | null {
+	if (notice !== null && statusPill.textContent === notice.pill) return notice.back;
+	return {
+		state: appState.status,
+		pill: statusPill.textContent ?? "",
+		text: outputText.textContent ?? "",
+		tone: (outputText.dataset.tone as Tone | undefined) ?? "plain",
+		code: editor.getCode(),
+	};
+}
 
 /**
  * Say something small that takes itself back down again — nothing has gone
@@ -200,13 +226,29 @@ let noticeTimer: number | undefined;
  * the output panel would be honest. The guard is what keeps a compile started
  * in the meantime from being wiped: the panel is only reset if the notice is
  * still the last thing that wrote to it.
+ *
+ * When it goes, what it covered comes back if the sketch is unchanged, so
+ * "Already tidy" after a failed compile leaves "Errors" and the compiler's
+ * text next to the red rows, not "Ready". `back` is what to put back: by
+ * default whatever is showing now (Auto indent passes what showed before its
+ * "Tidying…"), null for nothing (the board changed, so the old result is
+ * stale). If the sketch changed in the meantime it goes to idle.
  */
-function showNotice(pillText: string, detail: string): void {
+function showNotice(pillText: string, detail: string, back: Underneath | null = whatIsShowing()): void {
 	window.clearTimeout(noticeTimer);
+	notice = { pill: pillText, back };
 	setStatus("idle", pillText);
 	showOutput(detail, "plain");
 	noticeTimer = window.setTimeout(() => {
+		const shown = notice;
+		notice = null;
 		if (statusPill.textContent !== pillText) return;
+		const back = shown?.back;
+		if (back && back.code === editor.getCode() && back.state !== "compiling" && back.state !== "uploading") {
+			setStatus(back.state, back.pill);
+			showOutput(back.text, back.tone);
+			return;
+		}
 		setStatus("idle", "Ready");
 		showOutput(IDLE_OUTPUT, "plain");
 	}, NOTICE_MS);
@@ -573,6 +615,8 @@ async function formatSketch(): Promise<void> {
 
 	const before = editor.getCode();
 	const caretLine = editor.caretLine();
+	// What "Already tidy" and "Not tidied" hand back to: not "Tidying…".
+	const shownBefore = whatIsShowing();
 	setStatus("compiling", "Tidying…");
 	showOutput("Tidying your sketch on the server.", "plain");
 
@@ -602,13 +646,13 @@ async function formatSketch(): Promise<void> {
 		// the answer still describes what is on screen. Putting a tidy of the older
 		// text back would silently throw away whatever was typed in the meantime.
 		if (editor.getCode() !== before) {
-			showNotice("Not tidied", "You kept typing, so nothing was changed. Press Auto indent again.");
+			showNotice("Not tidied", "You kept typing, so nothing was changed. Press Auto indent again.", shownBefore);
 			return;
 		}
 
 		const edit = formatEdit(before, outcome.code, caretLine);
 		if (edit.code === null) {
-			showNotice("Already tidy", "Already tidy. Nothing needed changing.");
+			showNotice("Already tidy", "Already tidy. Nothing needed changing.", shownBefore);
 			editor.focus();
 			return;
 		}
@@ -853,7 +897,7 @@ function setBoard(board: BoardKind): void {
 	clearCompiledHex();
 	if (monitor.getState() !== "connected") sharedPort = null;
 	refreshRunButtons();
-	showNotice(board === "esp32" ? "ESP32" : "Arduino UNO", "Board changed. Compile again before you upload.");
+	showNotice(board === "esp32" ? "ESP32" : "Arduino UNO", "Board changed. Compile again before you upload.", null);
 }
 
 boardSelect.addEventListener("change", () => {
@@ -1392,7 +1436,12 @@ userLibFile.addEventListener("change", async () => {
 		includeHeader(lib.header, `${replaced ? "Updated" : "Added"} your library ${lib.name}.`);
 	} catch (error) {
 		const message = error instanceof LibraryProblem ? error.message : "That file could not be read as a library.";
-		showNotice("Library not added", message);
+		// Stays up, not a passing notice: it says why, and the student may be
+		// in the Your libraries window when it lands.
+		window.clearTimeout(noticeTimer);
+		notice = null;
+		setStatus("error", "Library not added");
+		showOutput(message, "error");
 	}
 });
 

@@ -28,11 +28,40 @@
 </head>
 	<body>
 		<div class="app">
-			<!-- Four groups, left to right: which sketch (and the File menu for it),
-			     tools that change the text, Settings, and the run group. The sketch
-			     file actions and the preferences live in the two menus below. -->
+			<!-- Two rows. Row 1: the name, Help / About / Teacher / theme, and the run group.
+			     Row 2: which sketch (and the File menu for it), tools that change the text,
+			     Reference and Settings. The sketch file actions and Autocomplete live in
+			     the two menus below. -->
 			<header class="toolbar">
-				<span class="brand"><img src="/icon.svg" data-logo alt="" width="54" height="54">uploadmycode</span>
+				<h1 class="brand"><img src="/icon.svg" data-logo alt="" width="54" height="54">uploadmycode</h1>
+
+				<!-- Row 1 is the same on every uploadmy site (Dalton 2026-12-06): the name, then Help, About,
+				     Teacher and the theme at the right, then this site's own actions. Row 2: the tools. -->
+				<span class="toolbar-spacer"></span>
+				<button id="help" type="button" title="How to code, upload and use the serial monitor">ⓘ Help</button>
+				<button id="about" type="button" title="What uploadmycode is for">About</button>
+				<a class="toplink" href="/teacher.html" title="For teachers: the class phrase and settings">Teacher</a>
+				<!-- Cycles System, Light, Dark. src/theme.ts writes its label. -->
+				<button id="theme-toggle" class="themebtn" type="button">🌙 Dark</button>
+
+				<!-- One group so a wrapping toolbar never splits the two buttons from
+				     the pill that reports on them. -->
+				<div class="run-group">
+					<!-- Shown only while a teacher has ESP32 switched on (GET /api/boards). -->
+					<select id="board-select" aria-label="Board" title="Which board to compile for" hidden>
+						<option value="uno">Arduino UNO</option>
+						<option value="esp32">ESP32</option>
+					</select>
+					<button id="compile" class="primary" type="button">Compile</button>
+					<button id="upload" class="primary" type="button" disabled title="Compile first.">
+						Upload
+					</button>
+					<span id="status" class="status" data-state="idle" role="status" aria-live="polite"
+						>Ready</span
+					>
+				</div>
+
+				<div class="toolbar-break" aria-hidden="true"></div>
 
 				<div class="tool-group">
 					<label class="field">
@@ -61,70 +90,46 @@
 					</button>
 				</div>
 
+				<button id="reference" type="button" title="Where to read about the commands and libraries you can use">📖 Reference</button>
 				<button
 					id="settings-menu-button"
 					class="menu-button"
 					type="button"
 					popovertarget="settings-menu"
-					title="Autocomplete and theme"
+					title="Autocomplete on or off"
 				>
 					⚙️ Settings
 				</button>
-				<button id="help" type="button" title="How to code, upload and use the serial monitor">ⓘ Help</button>
-				<button id="reference" type="button" title="Where to read about the commands and libraries you can use">📖 Reference</button>
-				<button id="about" type="button" title="What uploadmycode is for">About</button>
-				<a class="toplink" href="/teacher.html" title="For teachers: the class phrase and settings">Teacher</a>
 
-				<!-- One group so a wrapping toolbar never splits the two buttons from
-				     the pill that reports on them. -->
-				<div class="run-group">
-					<!-- Shown only while a teacher has ESP32 switched on (GET /api/boards). -->
-					<select id="board-select" aria-label="Board" title="Which board to compile for" hidden>
-						<option value="uno">Arduino UNO</option>
-						<option value="esp32">ESP32</option>
-					</select>
-					<button id="compile" class="primary" type="button">Compile</button>
-					<button id="upload" class="primary" type="button" disabled title="Compile first.">
-						Upload
-					</button>
-					<span id="status" class="status" data-state="idle" role="status" aria-live="polite"
-						>Ready</span
-					>
+				<!-- The toolbar's two menus. Popovers, so the browser handles one open at
+				     a time, click-away and Escape; src/menus.ts hangs each one under its
+				     button. Closed, a popover takes no room, so where they sit in the page
+				     does not matter to the layout. They sit inside the header so a
+				     screen reader finds them in the same landmark as their buttons. -->
+				<div id="file-menu" class="menu" popover data-close-on-pick>
+					<button id="new-sketch" type="button">New sketch</button>
+					<button id="import-sketch" type="button">Import .ino file</button>
+					<button id="download-sketch" type="button">Download .ino file</button>
+					<hr />
+					<button id="rename-sketch" type="button">Rename</button>
+					<button id="delete-sketch" class="danger" type="button">Delete</button>
+				</div>
+				<input
+					id="import-input"
+					type="file"
+					accept=".ino,.pde,.txt,text/plain"
+					hidden
+					aria-hidden="true"
+					tabindex="-1"
+				/>
+
+				<div id="settings-menu" class="menu" popover data-align="end">
+					<label class="check">
+						<input id="autocomplete-toggle" type="checkbox" checked />
+						Autocomplete
+					</label>
 				</div>
 			</header>
-
-			<!-- The toolbar's two menus. Popovers, so the browser handles one open at
-			     a time, click-away and Escape; src/menus.ts hangs each one under its
-			     button. Closed, a popover takes no room, so where they sit in the page
-			     does not matter to the layout. -->
-			<div id="file-menu" class="menu" popover data-close-on-pick>
-				<button id="new-sketch" type="button">New sketch</button>
-				<button id="import-sketch" type="button">Import .ino file</button>
-				<button id="download-sketch" type="button">Download .ino file</button>
-				<hr />
-				<button id="rename-sketch" type="button">Rename</button>
-				<button id="delete-sketch" class="danger" type="button">Delete</button>
-			</div>
-			<input
-				id="import-input"
-				type="file"
-				accept=".ino,.pde,.txt,text/plain"
-				hidden
-				aria-hidden="true"
-				tabindex="-1"
-			/>
-
-			<div id="settings-menu" class="menu" popover data-align="end">
-				<label class="check">
-					<input id="autocomplete-toggle" type="checkbox" checked />
-					Autocomplete
-				</label>
-				<div class="menu-row">
-					<span>Theme</span>
-					<!-- Cycles System, Light, Dark. src/theme.ts writes its label. -->
-					<button id="theme-toggle" type="button">🌙 Dark</button>
-				</div>
-			</div>
 
 			<input type="file" id="userlib-file" accept=".zip,.h,.hpp,.c,.cpp,application/zip" multiple hidden>
 			<dialog id="userlibs-dialog" class="dialog">
@@ -196,7 +201,10 @@
 				</form>
 			</dialog>
 
-			<main id="editor" class="editor"></main>
+			<!-- One landmark around everything a student works in. display: contents
+			     (style.css), so the rows inside are still rows of .app's column. -->
+			<main class="workspace">
+			<div id="editor" class="editor"></div>
 
 			<!-- Drag to trade height between the editor above and the Output panel
 			     below. A separator, not a button: it has a value (how tall the panel
@@ -335,6 +343,7 @@
 					</form>
 				</div>
 			</section>
+			</main>
 
 			<footer class="footer">
 				<span>Arduino UNO and ESP32 tool. Internal district tool.</span>

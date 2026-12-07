@@ -168,6 +168,12 @@ body {
 	min-height: 100dvh;
 }
 
+/* <main> around the editor, the panels and their handles, for screen readers
+   only. It draws no box, so its children stay rows of the .app column. */
+.workspace {
+	display: contents;
+}
+
 /* Everything except the editor is worth exactly its own content height. */
 .toolbar,
 .output,
@@ -347,6 +353,24 @@ body.resizing {
 	margin-left: auto;
 }
 
+/* The uploadmy family look (Dalton 2026-12-06, same on uploadmymodel and uploadmylaser): buttons 8 px
+   round, the big main buttons 40 px tall, cards 10 px, edged buttons top right. Only the colour differs.
+   Row 1 pushes Help / About / Teacher / theme to the right; the break starts row 2 (the tools). */
+.toolbar-spacer {
+	flex: 1 1 0;
+}
+.toolbar-break {
+	flex-basis: 100%;
+	height: 0;
+	margin: 0 -0.75rem;
+	border-top: 1px solid var(--border);
+}
+.run-group button.primary {
+	min-height: 2.5rem;
+	font-size: 0.95rem;
+	padding-inline: 1.1rem;
+}
+
 .brand {
 	display: inline-flex;
 	align-items: center;
@@ -354,6 +378,14 @@ body.resizing {
 	font-weight: 700;
 	letter-spacing: -0.01em;
 	margin-right: 0.25rem;
+}
+
+/* An h1 for screen readers, drawn exactly like the span it used to be. */
+h1.brand {
+	margin-block: 0;
+	font-size: 1.15rem; /* the same size as the name on uploadmymodel and uploadmylaser */
+	line-height: inherit;
+	gap: 10px;
 }
 
 .brand img {
@@ -387,7 +419,7 @@ select {
 	color: var(--fg);
 	background: var(--bg);
 	border: 1px solid var(--border);
-	border-radius: 5px;
+	border-radius: 8px;
 	padding: 0.28rem 0.6rem;
 	cursor: pointer;
 }
@@ -521,6 +553,7 @@ select {
 .dialog-actions {
 	display: flex;
 	justify-content: flex-end;
+	gap: 0.5rem; /* Your libraries has two buttons here; they touched */
 	margin-top: 0.9rem;
 }
 
@@ -531,7 +564,7 @@ select {
 	text-decoration: none;
 	background: var(--bg);
 	border: 1px solid var(--border);
-	border-radius: 5px;
+	border-radius: 8px;
 	padding: 0.28rem 0.6rem;
 }
 
@@ -615,6 +648,12 @@ button.link {
    repeated here so the layout does not depend on that theme surviving an edit. */
 .editor .cm-editor {
 	height: 100%;
+}
+
+/* The open find panel sits inside the editor, so it comes out of that floor.
+   One row of it on a wide screen: give those pixels back. */
+.editor:has(.cm-find) {
+	min-height: 15rem;
 }
 
 .editor .cm-scroller {
@@ -719,7 +758,7 @@ button.link {
 	color: var(--fg);
 	background: var(--bg);
 	border: 1px solid var(--accent);
-	border-radius: 5px;
+	border-radius: 7px;
 	padding: 0 0.5rem;
 }
 
@@ -901,11 +940,11 @@ button.link {
 }
 
 .view-toggle button:first-child {
-	border-radius: 5px 0 0 5px;
+	border-radius: 8px 0 0 8px;
 }
 
 .view-toggle button:last-child {
-	border-radius: 0 5px 5px 0;
+	border-radius: 0 8px 8px 0;
 	margin-left: -1px; /* one shared border down the middle, not two */
 }
 
@@ -947,7 +986,7 @@ button.link {
 	color: var(--fg);
 	background: var(--bg);
 	border: 1px solid var(--border);
-	border-radius: 5px;
+	border-radius: 7px;
 	padding: 0.28rem 0.5rem;
 }
 
@@ -992,11 +1031,32 @@ button.link {
 		height: 42px;
 		border-radius: 9px;
 	}
-	.field span {
+	/* Toolbar only. The monitor's rows wrap anyway, and without "Baud" and
+	   "Ending" its two lists are just a number and a word nobody explained. */
+	.toolbar .field span {
 		display: none;
+	}
+	/* The board list, the two buttons and the pill are wider than a 360px
+	   phone, so the group may wrap here rather than push the pill off screen. */
+	.run-group {
+		flex-wrap: wrap;
+		justify-content: flex-end;
+	}
+	/* A little less padding so all four still share one row on a 390px phone. */
+	.run-group button.primary {
+		padding-inline: 0.75rem;
+	}
+	/* The find panel takes three or four rows here, all of them out of the
+	   editor's floor, which left two lines of code showing. */
+	.editor:has(.cm-find) {
+		min-height: 21rem;
 	}
 	.toolbar {
 		column-gap: 0.6rem;
+	}
+	/* The tools follow straight on here: a forced new row would cost a whole row on a phone. */
+	.toolbar-break {
+		display: none;
 	}
 	.toolbar button {
 		white-space: nowrap;
@@ -1022,6 +1082,12 @@ button.link {
 	}
 	button {
 		min-width: 2.5rem;
+	}
+	/* Teacher is a link dressed as a button: same height as its neighbours. */
+	.toplink {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.5rem;
 	}
 	.reference-links a {
 		display: inline-flex;
